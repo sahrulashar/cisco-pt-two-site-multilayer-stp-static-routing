@@ -110,30 +110,44 @@ R-ISP hanya butuh satu route `/23` untuk mencakup HQ (`172.20.0.0/24`) dan caban
 
 ## Pengujian
 
-Dari PC cabang (VLAN 40) ke server HQ dan internet:
+| Uji | Hasil | Bukti |
+|---|---|---|
+| PC HQ (VLAN 10) ke gateway VLAN 20 | Berhasil, 4/4 | [03](screenshot/03-hq-ipconfig-ping-antar-vlan.png) |
+| PC HQ (VLAN 10) ke server HQ (VLAN 30) | Berhasil, 4/4 | [04](screenshot/04-hq-ping-server-dan-cabang.png) |
+| PC HQ ke PC cabang (lewat WAN) | Berhasil, 4/4 | [04](screenshot/04-hq-ping-server-dan-cabang.png) |
+| PC cabang (VLAN 40) ke server HQ (lewat WAN) | Berhasil | [01](screenshot/01-cabang-ipconfig-ping-server-hq.png) |
+| PC cabang ke 8.8.8.8 | Berhasil, 4/4 | [02](screenshot/02-cabang-tracert-server-dan-internet.png) |
+| STP cabang: VLAN 40 lewat Fa0/1, VLAN 50 lewat Fa0/2 | Sesuai | [05](screenshot/05-csw2-stp-vlan40-lewat-fa0-1.png), [06](screenshot/06-csw2-stp-vlan50-lewat-fa0-2.png) |
+| STP HQ: VLAN 10 blocking di ASW1 Fa0/2 | Sesuai | [07](screenshot/07-asw1-stp-vlan10-tantangan-a.png) |
+| Routing table R-HQ | Sesuai | [08](screenshot/08-r-hq-routing-table.png) |
 
-```
-C:\>tracert 172.20.0.198
-  1   0 ms   0 ms   1 ms   172.20.1.1
-  2   0 ms   1 ms   0 ms   172.20.2.1
-  3   1 ms   0 ms   1 ms   172.20.0.217
-  4   0 ms   0 ms   0 ms   172.20.0.198
+### Ping dan tracert dari PC cabang
 
-C:\>ping 8.8.8.8
-    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss)
+Paket dari cabang lewat R-SPG (172.20.1.1), WAN serial ke R-HQ (172.20.2.1), lalu ke DSW1 (172.20.0.218) atau langsung ke internet.
 
-C:\>tracert 8.8.8.8
-  1   0 ms   1 ms   0 ms   172.20.1.1
-  2   0 ms  10 ms   0 ms   172.20.2.1
-  3   1 ms   0 ms   0 ms   8.8.8.8
-```
+![PC cabang ke server HQ](screenshot/01-cabang-ipconfig-ping-server-hq.png)
 
-| Uji | Hasil |
+![Tracert dan ping internet dari cabang](screenshot/02-cabang-tracert-server-dan-internet.png)
+
+### Ping dari PC HQ
+
+![PC HQ ke gateway VLAN 20](screenshot/03-hq-ipconfig-ping-antar-vlan.png)
+
+![PC HQ ke server dan PC cabang](screenshot/04-hq-ping-server-dan-cabang.png)
+
+### Spanning Tree
+
+| CSW2 VLAN 40 (root port Fa0/1) | CSW2 VLAN 50 (root port Fa0/2) |
 |---|---|
-| PC ke gateway sendiri dan antar-VLAN di site yang sama | Berhasil |
-| PC cabang ke server HQ (lewat WAN) | Berhasil |
-| PC cabang ke 8.8.8.8 | Berhasil |
-| Switch layer 2 ke VLAN lain (uji `ip default-gateway`) | Berhasil |
+| ![STP VLAN 40](screenshot/05-csw2-stp-vlan40-lewat-fa0-1.png) | ![STP VLAN 50](screenshot/06-csw2-stp-vlan50-lewat-fa0-2.png) |
+
+ASW1 VLAN 10: root port Fa0/1 (langsung ke DSW1), Fa0/2 blocking (Tantangan A).
+
+![STP ASW1 VLAN 10](screenshot/07-asw1-stp-vlan10-tantangan-a.png)
+
+### Routing Table R-HQ
+
+![Routing table R-HQ](screenshot/08-r-hq-routing-table.png)
 
 ## Pelajaran dari Troubleshooting
 
@@ -147,6 +161,7 @@ C:\>tracert 8.8.8.8
 
 ```
 ├── config/          # running-config tiap perangkat
+├── screenshot/      # bukti pengujian (ping, tracert, STP, routing table)
 ├── topology/        # gambar topologi
 ├── topology.pkt     # file Cisco Packet Tracer
 └── README.md
